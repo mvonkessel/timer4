@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0e0e12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Pomodoro</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0c0c10; --surface: #16161c; --surface-2: #1e1e26; --border: #28283a;
+    --text: #e4e4dc; --dim: #5e5e72;
+    --red: #d93644; --red-soft: #c44444; --red-glow: rgba(217,54,68,0.12);
+    --yellow: #d4a830; --yellow-dark: #6e5818;
+    --radius: 10px; --radius-sm: 6px;
+    --accent: #3eba6f; --accent-dark: #1a5e3a; --accent-glow: rgba(62,186,111,0.12);
+    --ring-width: 3;
+  }
+  .rank-1{--accent:#8a8a9a;--accent-dark:#3a3a4a;--accent-glow:rgba(138,138,154,0.12)}
+  .rank-2{--accent:#3eba6f;--accent-dark:#1a5e3a;--accent-glow:rgba(62,186,111,0.12)}
+  .rank-3{--accent:#2ec4b6;--accent-dark:#165e58;--accent-glow:rgba(46,196,182,0.12)}
+  .rank-4{--accent:#4a8fe7;--accent-dark:#1e3f6e;--accent-glow:rgba(74,143,231,0.12)}
+  .rank-5{--accent:#9b6dff;--accent-dark:#3d2b6e;--accent-glow:rgba(155,109,255,0.12)}
+  .rank-6{--accent:#f0b429;--accent-dark:#6e5210;--accent-glow:rgba(240,180,41,0.15)}
+  .rank-7{--accent:#ff4d6a;--accent-dark:#6e1a2a;--accent-glow:rgba(255,77,106,0.15)}
+  *{margin:0;padding:0;box-sizing:border-box}html{height:100%}
+  body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100%;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:1rem;-webkit-tap-highlight-color:transparent;user-select:none;overflow-x:hidden}
+  .app{width:100%;max-width:400px}
+  .header{display:flex;align-items:center;justify-content:space-between;margin-bottom:.6rem;padding:0 .15rem}
+  .header-left{display:flex;align-items:center;gap:.5rem}
+  h1{font-family:'JetBrains Mono',monospace;font-size:.72rem;font-weight:500;letter-spacing:.22em;text-transform:uppercase;color:var(--dim)}
+  .rank-badge{font-family:'JetBrains Mono',monospace;font-size:.5rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:3px;background:var(--accent-glow);color:var(--accent);border:1px solid var(--accent-dark);cursor:pointer}
+  .header-actions{display:flex;gap:.35rem}
+  .icon-btn{background:none;border:1px solid transparent;color:var(--dim);font-size:.9rem;width:36px;height:36px;border-radius:var(--radius-sm);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s}
+  .icon-btn:hover{color:var(--text);background:var(--surface)}.icon-btn.active{color:var(--accent);background:var(--accent-glow)}
+  .xp-bar-wrap{margin-bottom:.8rem;padding:0 .15rem}
+  .xp-bar-header{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:.25rem}
+  .xp-rank-label{font-family:'JetBrains Mono',monospace;font-size:.52rem;color:var(--accent);text-transform:uppercase;letter-spacing:.1em}
+  .xp-numbers{font-family:'JetBrains Mono',monospace;font-size:.5rem;color:var(--dim)}.xp-numbers strong{color:var(--text);font-weight:700}
+  .xp-bar-track{height:4px;background:var(--surface);border:1px solid var(--border);border-radius:3px;overflow:hidden}
+  .xp-bar-fill{height:100%;background:var(--accent);border-radius:3px;transition:width .8s cubic-bezier(.16,1,.3,1);box-shadow:0 0 6px var(--accent-glow)}
+  .daily-stats{display:flex;gap:0;margin-bottom:.8rem;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+  .stat-item{flex:1;font-family:'JetBrains Mono',monospace;font-size:.52rem;letter-spacing:.03em;color:var(--dim);display:flex;flex-direction:column;align-items:center;gap:.1rem;padding:.45rem .25rem;border-right:1px solid var(--border);position:relative}.stat-item:last-child{border-right:none}
+  .stat-value{color:var(--text);font-weight:700;font-size:.82rem}.stat-value.accent{color:var(--accent)}.stat-shield{font-size:.5rem;color:var(--yellow)}
+  .daily-target{display:flex;align-items:center;gap:.7rem;margin-bottom:.8rem;padding:.55rem .7rem;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius)}
+  .target-ring-wrap{position:relative;width:42px;height:42px;flex-shrink:0}
+  .target-ring-svg{width:100%;height:100%;transform:rotate(-90deg)}
+  .target-ring-bg{fill:none;stroke:var(--border);stroke-width:3.5}
+  .target-ring-fill{fill:none;stroke:var(--accent);stroke-width:3.5;stroke-linecap:round;transition:stroke-dashoffset .8s cubic-bezier(.16,1,.3,1)}
+  .target-pct{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-family:'JetBrains Mono',monospace;font-size:.55rem;font-weight:700;color:var(--text)}
+  .target-info{flex:1}.target-label{font-family:'JetBrains Mono',monospace;font-size:.55rem;color:var(--dim);margin-bottom:.1rem}
+  .target-detail{font-family:'JetBrains Mono',monospace;font-size:.65rem;color:var(--text)}
+  .weekly-challenge{margin-bottom:.8rem;padding:.45rem .7rem;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);display:flex;align-items:center;gap:.5rem}
+  .wc-icon{font-size:.85rem;flex-shrink:0}
+  .wc-text{flex:1;font-family:'JetBrains Mono',monospace;font-size:.52rem;color:var(--dim);line-height:1.4}.wc-text strong{color:var(--text);font-weight:600}
+  .wc-progress{font-family:'JetBrains Mono',monospace;font-size:.6rem;font-weight:700;color:var(--accent);flex-shrink:0}.wc-done{text-decoration:line-through;color:var(--dim)}
+  .state{display:none}.state.active{display:block;animation:fadeIn .25s ease}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+  .action-btn{width:100%;font-family:'JetBrains Mono',monospace;font-size:.78rem;font-weight:500;letter-spacing:.1em;text-transform:uppercase;padding:.9rem;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;border-radius:var(--radius);transition:all .15s;margin-bottom:.5rem;-webkit-tap-highlight-color:transparent;min-height:48px;display:flex;align-items:center;justify-content:center;gap:.5rem}
+  .action-btn:hover:not(:disabled){background:var(--surface-2);border-color:var(--dim)}.action-btn:active:not(:disabled){transform:scale(.985)}.action-btn:disabled{opacity:.3;cursor:default}
+  .action-btn.danger{border-color:rgba(217,54,68,.3);color:var(--red)}.action-btn.danger:hover{background:var(--red-glow);border-color:var(--red)}
+  .action-btn.start{border-color:var(--accent-dark);color:var(--accent);background:var(--accent-glow)}.action-btn.start:hover{background:var(--accent-dark);color:#fff}
+  .action-btn.secondary{border-color:var(--border);color:var(--dim);font-size:.7rem}.action-btn.secondary:hover{color:var(--text)}
+  .btn-row{display:flex;gap:.4rem;margin-bottom:.5rem}.btn-row .action-btn{flex:1;margin-bottom:0}
+  @keyframes idlePulse{0%,100%{box-shadow:0 0 0 0 var(--accent-glow)}50%{box-shadow:0 0 16px 4px var(--accent-glow)}}.action-btn.idle-pulse{animation:idlePulse 2.5s ease-in-out infinite}
+  .result-area{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:2.8rem 1.5rem;text-align:center;margin-bottom:1rem;min-height:100px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;overflow:hidden;cursor:pointer;transition:border-color .3s,box-shadow .3s}
+  .result-area.has-task{border-color:var(--accent-dark);box-shadow:0 0 20px var(--accent-glow)}
+  .result-area.has-task:hover{border-color:var(--accent);box-shadow:0 0 30px var(--accent-glow)}
+  .result-label{font-family:'JetBrains Mono',monospace;font-size:1.7rem;font-weight:700;opacity:0;transform:translateY(6px);transition:all .35s cubic-bezier(.16,1,.3,1)}.result-label.visible{opacity:1;transform:translateY(0)}
+  .result-bar{position:absolute;bottom:0;left:0;height:2px;width:0;transition:width .4s ease}
+  .placeholder{color:var(--dim);font-size:.85rem}
+  .tap-hint{font-family:'JetBrains Mono',monospace;font-size:.58rem;color:var(--accent);margin-top:.6rem;text-transform:uppercase;letter-spacing:.12em;opacity:0;transition:opacity .3s .2s}.result-area.has-task .tap-hint{opacity:.7}
+  .duration-section{margin-bottom:1rem}
+  .duration-presets{display:flex;gap:.3rem;align-items:center;justify-content:center}
+  .dur-preset{font-family:'JetBrains Mono',monospace;font-size:.72rem;font-weight:500;padding:.45rem .7rem;border:1px solid var(--border);background:transparent;color:var(--dim);border-radius:20px;cursor:pointer;transition:all .15s;min-width:44px;min-height:36px;text-align:center}
+  .dur-preset:hover{border-color:var(--dim);color:var(--text)}.dur-preset.active{border-color:var(--text);color:var(--text);background:var(--surface-2)}
+  .dur-sep{width:1px;height:18px;background:var(--border);margin:0 .15rem}
+  .dur-btn{font-family:'JetBrains Mono',monospace;font-size:1rem;width:36px;height:36px;border:1px solid var(--border);background:transparent;color:var(--dim);border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s}.dur-btn:hover{background:var(--surface-2);color:var(--text)}
+  .dur-display{font-family:'JetBrains Mono',monospace;font-size:.78rem;font-weight:500;width:52px;text-align:center;color:var(--dim)}
+  .multiplier-hint{text-align:center;font-family:'JetBrains Mono',monospace;font-size:.52rem;color:var(--dim);margin-bottom:.3rem}.multiplier-hint strong{color:var(--accent)}
+  .cooldown-hint{text-align:center;font-family:'JetBrains Mono',monospace;font-size:.48rem;margin-bottom:.5rem;min-height:1em}.cooldown-hint.ok{color:var(--accent)}.cooldown-hint.warn{color:var(--yellow)}
+  .weights-bar{display:flex;height:4px;border-radius:2px;overflow:hidden;margin-bottom:.6rem;gap:2px}
+  .weight-segment{height:100%;border-radius:2px;transition:flex .3s}
+  .weights-labels{display:flex;flex-wrap:wrap;gap:.3rem .7rem;margin-bottom:.4rem;justify-content:center}
+  .weight-label{display:flex;align-items:center;gap:.3rem;font-size:.65rem;color:var(--dim)}.weight-dot{width:6px;height:6px;border-radius:2px;flex-shrink:0}
+  .weight-pct{font-family:'JetBrains Mono',monospace;font-size:.55rem;opacity:.6}
+  .timer-display{position:relative;text-align:center;margin-bottom:1rem;padding:1.5rem 1rem}
+  .timer-ring-wrap{position:relative;width:220px;height:220px;margin:0 auto .8rem}
+  .timer-ring-svg{width:100%;height:100%;transform:rotate(-90deg)}
+  .timer-ring-bg{fill:none;stroke:var(--border);stroke-width:3}
+  .timer-ring-progress{fill:none;stroke-width:var(--ring-width);stroke-linecap:round;transition:stroke-dashoffset 1s linear,stroke .3s}
+  .timer-ring-center{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center}
+  .timer-task{font-size:.68rem;color:var(--dim);text-transform:uppercase;letter-spacing:.12em;margin-bottom:.15rem}.timer-task-name{font-weight:600}
+  .timer-countdown{font-family:'JetBrains Mono',monospace;font-size:3rem;font-weight:700;letter-spacing:.02em;line-height:1;transition:opacity .3s}.timer-countdown.blink{animation:blink 1s step-end infinite}
+  @keyframes blink{50%{opacity:.3}}
+  .timer-status{font-family:'JetBrains Mono',monospace;font-size:.6rem;color:var(--yellow);margin-top:.35rem;text-transform:uppercase;letter-spacing:.14em;opacity:0;transition:opacity .3s}.timer-status.visible{opacity:1}
+  .timer-display.paused .timer-ring-progress{stroke:var(--yellow)!important}
+  .timer-multi-badge{font-family:'JetBrains Mono',monospace;font-size:.5rem;color:var(--accent);margin-top:.3rem;opacity:.7}
+  .alarm-area{background:var(--surface);border:2px solid var(--red);border-radius:var(--radius);padding:3rem 1.5rem;text-align:center;margin-bottom:1rem;animation:alarmPulse 1.2s ease-in-out infinite;cursor:pointer;min-height:180px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  @keyframes alarmPulse{0%,100%{border-color:var(--red);box-shadow:0 0 0 rgba(217,54,68,0)}50%{border-color:#ff4d5e;box-shadow:0 0 40px rgba(217,54,68,.2)}}
+  .alarm-icon{font-size:2.5rem;margin-bottom:.5rem;animation:alarmShake .4s ease-in-out infinite}
+  @keyframes alarmShake{0%,100%{transform:rotate(0)}25%{transform:rotate(12deg)}75%{transform:rotate(-12deg)}}
+  .alarm-text{font-family:'JetBrains Mono',monospace;font-size:1rem;font-weight:700;margin-bottom:.2rem}
+  .alarm-sub{font-size:.78rem;color:var(--dim)}.alarm-hint{margin-top:1rem;font-family:'JetBrains Mono',monospace;font-size:.6rem;color:var(--dim);letter-spacing:.1em;text-transform:uppercase;opacity:.6}
+  .reward-area{background:var(--surface);border:1px solid var(--accent-dark);border-radius:var(--radius);padding:2rem 1.5rem;text-align:center;margin-bottom:1rem;overflow:hidden}
+  .reward-title{font-family:'JetBrains Mono',monospace;font-size:.65rem;color:var(--dim);text-transform:uppercase;letter-spacing:.15em;margin-bottom:.6rem}
+  .reward-xp{font-family:'JetBrains Mono',monospace;font-size:2.4rem;font-weight:700;color:var(--accent);opacity:0;transform:scale(.5);transition:all .4s cubic-bezier(.16,1,.3,1)}.reward-xp.reveal{opacity:1;transform:scale(1)}
+  .reward-type{font-family:'JetBrains Mono',monospace;font-size:.6rem;text-transform:uppercase;letter-spacing:.12em;margin-top:.3rem;opacity:0;transition:opacity .3s .2s}.reward-type.reveal{opacity:1}.reward-type.standard{color:var(--dim)}.reward-type.bonus{color:var(--yellow)}.reward-type.jackpot{color:#ff4d6a}
+  .reward-breakdown{font-family:'JetBrains Mono',monospace;font-size:.48rem;color:var(--dim);margin-top:.6rem;line-height:1.6;opacity:0;transition:opacity .3s .4s}.reward-breakdown.reveal{opacity:1}
+  @keyframes jackpotFlash{0%{background:var(--surface)}15%{background:rgba(255,77,106,.15)}30%{background:var(--surface)}45%{background:rgba(255,77,106,.1)}100%{background:var(--surface)}}
+  .reward-area.jackpot{animation:jackpotFlash .8s ease;border-color:#ff4d6a}.reward-area.bonus{border-color:var(--yellow)}
+  .reward-suspense{font-family:'JetBrains Mono',monospace;font-size:1.5rem;color:var(--dim);letter-spacing:.3em}
+  @keyframes suspenseDot{0%,80%,100%{opacity:.2}40%{opacity:1}}
+  .reward-suspense span:nth-child(1){animation:suspenseDot .6s 0s infinite}.reward-suspense span:nth-child(2){animation:suspenseDot .6s .15s infinite}.reward-suspense span:nth-child(3){animation:suspenseDot .6s .3s infinite}
+  .preroll-hint{margin-top:1rem;padding-top:.8rem;border-top:1px solid var(--border);font-family:'JetBrains Mono',monospace;font-size:.55rem;color:var(--dim);opacity:0;transition:opacity .3s .6s}.preroll-hint.reveal{opacity:1}
+  .preroll-task{font-size:.75rem;font-weight:700;margin-top:.2rem}
+  .break-prompt{background:var(--surface);border:1px solid var(--accent-dark);border-radius:var(--radius);padding:2rem 1.5rem;text-align:center;margin-bottom:1rem}
+  .break-emoji{font-size:2rem;margin-bottom:.3rem}.break-title{font-family:'JetBrains Mono',monospace;font-size:.85rem;font-weight:700;margin-bottom:.15rem}
+  .break-sub{font-size:.75rem;color:var(--dim);margin-bottom:1rem}
+  .break-options{display:flex;gap:.35rem}
+  .break-opt{flex:1;font-family:'JetBrains Mono',monospace;font-size:.7rem;font-weight:500;letter-spacing:.06em;padding:.7rem;border:1px solid var(--border);background:transparent;color:var(--text);cursor:pointer;border-radius:var(--radius-sm);transition:all .15s;text-align:center;min-height:44px}
+  .break-opt:hover{background:var(--surface-2)}.break-opt.accent{border-color:var(--accent-dark);color:var(--accent)}.break-opt.accent:hover{background:var(--accent-glow)}
+  .break-timer-area{text-align:center;margin-bottom:1rem;padding:2rem 1rem}
+  .break-timer-label{font-family:'JetBrains Mono',monospace;font-size:.65rem;color:var(--accent);text-transform:uppercase;letter-spacing:.14em;margin-bottom:.3rem}
+  .break-countdown{font-family:'JetBrains Mono',monospace;font-size:3.2rem;font-weight:700;color:var(--accent);line-height:1}
+  .break-progress-track{margin-top:1rem;height:3px;background:var(--border);border-radius:2px;overflow:hidden}
+  .break-progress-bar{height:100%;background:var(--accent);transition:width 1s linear;border-radius:2px}
+  .break-cooldown-note{font-family:'JetBrains Mono',monospace;font-size:.48rem;color:var(--dim);margin-top:.5rem;opacity:.6}
+  .history-section{margin-top:.6rem}.history-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:.35rem;padding:0 .1rem}
+  .history-title{font-family:'JetBrains Mono',monospace;font-size:.55rem;text-transform:uppercase;letter-spacing:.15em;color:var(--dim)}
+  .history-clear{font-family:'JetBrains Mono',monospace;font-size:.5rem;color:var(--dim);background:none;border:none;cursor:pointer;text-transform:uppercase;letter-spacing:.08em;padding:4px 8px;border-radius:4px;transition:all .15s}.history-clear:hover{color:var(--red-soft);background:var(--red-glow)}
+  .history-list{display:flex;flex-wrap:wrap;gap:3px}
+  .history-chip{font-family:'JetBrains Mono',monospace;font-size:.52rem;padding:2px 7px;border-radius:3px;color:#fff;opacity:.7}
+  .install-banner{display:none;margin-top:.8rem;padding:.65rem;background:var(--accent-glow);border:1px solid var(--accent-dark);border-radius:var(--radius);text-align:center;font-size:.7rem;color:var(--dim);cursor:pointer;transition:all .2s}
+  .install-banner:hover{background:rgba(42,125,79,.15)}.install-banner strong{color:var(--accent)}
+  .settings-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:100;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+  .settings-overlay.open{display:flex;align-items:flex-end;justify-content:center;animation:fadeOverlay .2s ease}
+  @keyframes fadeOverlay{from{opacity:0}to{opacity:1}}
+  .settings-sheet{width:100%;max-width:440px;max-height:80vh;max-height:80dvh;overflow-y:auto;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius) var(--radius) 0 0;padding:1.5rem 1.2rem 2rem;animation:slideUp .25s cubic-bezier(.16,1,.3,1)}
+  @keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+  .settings-handle{width:36px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 1rem}
+  .settings-title{font-family:'JetBrains Mono',monospace;font-size:.7rem;font-weight:500;text-transform:uppercase;letter-spacing:.12em;color:var(--dim);margin-bottom:.8rem}
+  .task-editor{display:flex;flex-direction:column;gap:.45rem;margin-bottom:1rem}
+  .task-row{display:grid;grid-template-columns:32px 1fr 56px 36px;gap:.4rem;align-items:center}
+  .task-color-input{width:30px;height:30px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg);cursor:pointer;padding:0;-webkit-appearance:none;appearance:none}
+  .task-color-input::-webkit-color-swatch-wrapper{padding:3px}.task-color-input::-webkit-color-swatch{border-radius:3px;border:none}.task-color-input::-moz-color-swatch{border-radius:3px;border:none}
+  .task-name-input{font-family:'DM Sans',sans-serif;font-size:.82rem;padding:.45rem .6rem;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);outline:none;transition:border-color .2s}.task-name-input:focus{border-color:var(--dim)}
+  .task-weight-input{font-family:'JetBrains Mono',monospace;font-size:.82rem;padding:.45rem .35rem;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);text-align:center;outline:none;width:100%;transition:border-color .2s}.task-weight-input:focus{border-color:var(--dim)}
+  .task-remove-btn{background:none;border:1px solid transparent;color:var(--red-soft);font-size:.9rem;width:34px;height:34px;border-radius:var(--radius-sm);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;opacity:.5}.task-remove-btn:hover{opacity:1;background:var(--red-glow)}
+  .settings-label-row{display:grid;grid-template-columns:32px 1fr 56px 36px;gap:.4rem;margin-bottom:.2rem}
+  .settings-col-label{font-family:'JetBrains Mono',monospace;font-size:.48rem;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);opacity:.5}
+  .settings-actions{display:flex;gap:.4rem}
+  .settings-btn{flex:1;font-family:'JetBrains Mono',monospace;font-size:.68rem;font-weight:500;letter-spacing:.06em;text-transform:uppercase;padding:.6rem;border:1px solid var(--border);background:transparent;color:var(--text);cursor:pointer;border-radius:var(--radius-sm);transition:all .15s;min-height:42px}
+  .settings-btn:hover{background:var(--surface-2)}.settings-btn.primary{border-color:var(--accent-dark);color:var(--accent)}.settings-btn.primary:hover{background:var(--accent-glow)}
+  .settings-btn.add{color:var(--dim)}.settings-btn.danger-subtle{color:var(--red-soft);font-size:.55rem}
+  .stats-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:100;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}.stats-overlay.open{display:flex;align-items:flex-end;justify-content:center}
+  .stats-sheet{width:100%;max-width:440px;max-height:80vh;overflow-y:auto;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius) var(--radius) 0 0;padding:1.5rem 1.2rem 2rem;animation:slideUp .25s cubic-bezier(.16,1,.3,1)}
+  .stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-bottom:1rem}
+  .stats-card{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:.6rem;text-align:center}
+  .stats-card-value{font-family:'JetBrains Mono',monospace;font-size:1.1rem;font-weight:700;color:var(--text)}
+  .stats-card-label{font-family:'JetBrains Mono',monospace;font-size:.48rem;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;margin-top:.15rem}
+  .tech-badges{margin-top:.5rem;text-align:center;opacity:0;max-height:0;overflow:hidden;transition:all .25s ease}.tech-badges.visible{opacity:1;max-height:36px}
+  .badge{font-family:'JetBrains Mono',monospace;font-size:.48rem;letter-spacing:.06em;padding:2px 6px;border-radius:3px;border:1px solid var(--border);color:var(--dim);margin:0 2px}
+  .badge.ok{border-color:var(--accent-dark);color:var(--accent)}.badge.warn{border-color:var(--yellow-dark);color:var(--yellow)}.badge.err{border-color:#5e2a2a;color:var(--red-soft)}
+  .note{margin-top:.5rem;font-size:.55rem;color:var(--dim);line-height:1.5;text-align:center}
+  .kbd-hint{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);font-family:'JetBrains Mono',monospace;font-size:.48rem;color:var(--dim);opacity:.25;letter-spacing:.06em;pointer-events:none}
+  @media(max-width:768px){.kbd-hint{display:none}}@media(hover:none){.kbd-hint{display:none}}
+  @media(max-height:650px){.result-area{padding:2rem 1rem}.timer-ring-wrap{width:180px;height:180px}.timer-countdown{font-size:2.4rem}}
+  .rankup-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:200;align-items:center;justify-content:center;backdrop-filter:blur(8px)}.rankup-overlay.open{display:flex}
+  .rankup-content{text-align:center;animation:rankupScale .6s cubic-bezier(.16,1,.3,1)}
+  @keyframes rankupScale{from{transform:scale(.5);opacity:0}to{transform:scale(1);opacity:1}}
+  .rankup-icon{font-size:3rem;margin-bottom:.5rem}
+  .rankup-title{font-family:'JetBrains Mono',monospace;font-size:.65rem;color:var(--dim);text-transform:uppercase;letter-spacing:.2em;margin-bottom:.3rem}
+  .rankup-name{font-family:'JetBrains Mono',monospace;font-size:1.8rem;font-weight:700;color:var(--accent);margin-bottom:.3rem}
+  .rankup-sub{font-family:'JetBrains Mono',monospace;font-size:.55rem;color:var(--dim)}
+  .data-section{margin-top:1.2rem;padding-top:1rem;border-top:1px solid var(--border)}.data-section .settings-title{margin-bottom:.5rem}
+  .data-actions{display:flex;gap:.4rem;margin-bottom:.5rem}.file-input-hidden{display:none}
+</style>
+</head>
+<body>
+<div class="app" id="appRoot">
+  <div class="header">
+    <div class="header-left"><h1>Pomodoro</h1><span class="rank-badge" id="rankBadge" onclick="toggleStatsOverlay()">RANG 1</span></div>
+    <div class="header-actions">
+      <button class="icon-btn" id="settingsBtn" onclick="toggleSettings()" title="Einstellungen">⚙</button>
+      <button class="icon-btn" id="techBtn" onclick="toggleTechBadges()" title="Status">☰</button>
+    </div>
+  </div>
+  <div class="xp-bar-wrap">
+    <div class="xp-bar-header"><span class="xp-rank-label" id="xpRankLabel">Initiat</span><span class="xp-numbers" id="xpNumbers"><strong>0</strong> / 500 XP</span></div>
+    <div class="xp-bar-track"><div class="xp-bar-fill" id="xpBarFill" style="width:0%"></div></div>
+  </div>
+  <div class="daily-stats" id="dailyStats">
+    <div class="stat-item">Heute<span class="stat-value" id="statCount">0</span></div>
+    <div class="stat-item">Minuten<span class="stat-value" id="statMinutes">0</span></div>
+    <div class="stat-item">Multi<span class="stat-value accent" id="statMulti">1.0x</span></div>
+    <div class="stat-item">Streak<span class="stat-value" id="statStreak">0</span><span class="stat-shield" id="statShield"></span></div>
+  </div>
+  <div class="daily-target" id="dailyTarget">
+    <div class="target-ring-wrap">
+      <svg class="target-ring-svg" viewBox="0 0 42 42"><circle class="target-ring-bg" cx="21" cy="21" r="18"></circle><circle class="target-ring-fill" id="targetRingFill" cx="21" cy="21" r="18" stroke-dasharray="113.1" stroke-dashoffset="113.1"></circle></svg>
+      <span class="target-pct" id="targetPct">0%</span>
+    </div>
+    <div class="target-info"><div class="target-label" id="targetLabel">Tagesziel</div><div class="target-detail" id="targetDetail">0 / 3 Pomodoros</div></div>
+  </div>
+  <div class="weekly-challenge" id="weeklyChallenge"><span class="wc-icon">🎯</span><span class="wc-text" id="wcText">Lade...</span><span class="wc-progress" id="wcProgress">0/0</span></div>
+  <div class="state active" id="statePick">
+    <div class="result-area" id="resultArea" onclick="handleResultTap()"><span class="placeholder" id="placeholder">Bereit</span><span class="result-label" id="resultLabel"></span><div class="result-bar" id="resultBar"></div><div class="tap-hint" id="tapHint">Tippen zum Starten</div></div>
+    <div class="duration-section"><div class="duration-presets" id="durPresets">
+      <button class="dur-preset" data-min="15" onclick="setDuration(15)">15</button><button class="dur-preset" data-min="25" onclick="setDuration(25)">25</button><button class="dur-preset" data-min="45" onclick="setDuration(45)">45</button><button class="dur-preset" data-min="60" onclick="setDuration(60)">60</button>
+      <div class="dur-sep"></div><button class="dur-btn" onclick="adjustDur(-5)">−</button><div class="dur-display" id="durDisplay">25</div><button class="dur-btn" onclick="adjustDur(5)">+</button>
+    </div></div>
+    <div class="multiplier-hint" id="multiHint"></div>
+    <div class="cooldown-hint" id="cooldownHint"></div>
+    <div id="pickActions"><button class="action-btn start" id="pickBtn" onclick="pick()">Aufgabe wählen</button></div>
+    <div id="confirmActions" style="display:none"><button class="action-btn start" id="startBtn" onclick="startTimer()">▶ Start</button><div class="btn-row"><button class="action-btn secondary" onclick="repick()">Neu wählen</button><button class="action-btn secondary" onclick="cancelPick()">Abbrechen</button></div></div>
+    <div class="weights-bar" id="weightsBar"></div><div class="weights-labels" id="weightsLabels"></div>
+  </div>
+  <div class="state" id="stateTimer">
+    <div class="timer-display" id="timerBox"><div class="timer-ring-wrap"><svg class="timer-ring-svg" viewBox="0 0 220 220"><circle class="timer-ring-bg" cx="110" cy="110" r="100"></circle><circle class="timer-ring-progress" id="timerRing" cx="110" cy="110" r="100" stroke-dasharray="628.32" stroke-dashoffset="0"></circle></svg><div class="timer-ring-center"><div class="timer-task">Aktiv: <span class="timer-task-name" id="timerTask"></span></div><div class="timer-countdown" id="timerCountdown">25:00</div><div class="timer-status" id="timerStatus">Pausiert</div><div class="timer-multi-badge" id="timerMulti"></div></div></div></div>
+    <div class="btn-row"><button class="action-btn" id="pauseBtn" onclick="togglePause()">Pause</button><button class="action-btn danger" onclick="cancelTimer()">Abbrechen</button></div>
+  </div>
+  <div class="state" id="stateAlarm"><div class="alarm-area" onclick="stopAlarm()"><div class="alarm-icon">🔔</div><div class="alarm-text" id="alarmText">Zeit ist um!</div><div class="alarm-sub" id="alarmSub"></div><div class="alarm-hint">Tippen zum Ausschalten</div></div></div>
+  <div class="state" id="stateReward">
+    <div class="reward-area" id="rewardArea"><div class="reward-title">Pomodoro abgeschlossen</div><div class="reward-suspense" id="rewardSuspense"><span>·</span><span>·</span><span>·</span></div><div class="reward-xp" id="rewardXp">+80 XP</div><div class="reward-type" id="rewardType">Standard</div><div class="reward-breakdown" id="rewardBreakdown"></div><div class="preroll-hint" id="prerollHint">Nächste Aufgabe:<div class="preroll-task" id="prerollTask"></div></div></div>
+    <button class="action-btn start" id="rewardNextBtn" onclick="rewardToBreak()">Weiter → Pause</button>
+    <button class="action-btn secondary" onclick="rewardReroll()">Andere Aufgabe</button>
+  </div>
+  <div class="state" id="stateBreak"><div class="break-prompt"><div class="break-emoji">☕</div><div class="break-title">Pause einlegen</div><div class="break-sub" id="breakSub">Cooldown für volle XP</div><div class="break-options"><button class="break-opt" onclick="startBreak(3)">3 min</button><button class="break-opt accent" onclick="startBreak(5)">5 min</button><button class="break-opt" onclick="startBreak(10)">10 min</button></div></div></div>
+  <div class="state" id="stateBreakTimer"><div class="break-timer-area"><div class="break-timer-label">Pause</div><div class="break-countdown" id="breakCountdown">05:00</div><div class="break-progress-track"><div class="break-progress-bar" id="breakProgress"></div></div><div class="break-cooldown-note" id="cooldownNote">Cooldown aktiv</div></div><button class="action-btn" onclick="endBreak()">Pause beenden</button></div>
+  <div class="history-section" id="historySection" style="display:none"><div class="history-header"><span class="history-title">Verlauf</span><button class="history-clear" onclick="clearHistory()">Löschen</button></div><div class="history-list" id="historyList"></div></div>
+  <div class="install-banner" id="installBanner" onclick="installPWA()"><strong>📲 Installieren</strong> — für zuverlässigen Hintergrund-Alarm</div>
+  <div class="tech-badges" id="techBadges"><span class="badge" id="wlBadge" style="display:none">WL …</span><span class="badge" id="swBadge">SW …</span><span class="badge ok" id="rngBadge">CSPRNG</span></div>
+  <div class="note" id="statusNote"></div>
+</div>
+<div class="settings-overlay" id="settingsOverlay" onclick="closeSettingsOutside(event)"><div class="settings-sheet" onclick="event.stopPropagation()"><div class="settings-handle"></div><div class="settings-title">Tasks & Gewichtung</div><div class="settings-label-row"><span class="settings-col-label"></span><span class="settings-col-label">Name</span><span class="settings-col-label">Gewicht</span><span class="settings-col-label"></span></div><div class="task-editor" id="taskEditor"></div><div class="settings-actions" style="margin-bottom:.8rem"><button class="settings-btn add" onclick="addTaskRow()">+ Task</button><button class="settings-btn primary" onclick="saveSettings()">Speichern</button></div>
+<div class="data-section"><div class="settings-title">Daten</div><div class="data-actions"><button class="settings-btn" onclick="exportData()">📤 Export</button><button class="settings-btn" onclick="document.getElementById('importFile').click()">📥 Import</button><input type="file" id="importFile" class="file-input-hidden" accept=".json" onchange="importData(event)"></div></div>
+<div class="settings-actions" style="margin-top:.8rem"><button class="settings-btn danger-subtle" onclick="if(confirm('Alle Fortschritte zurücksetzen?'))resetAllProgress()">Fortschritt Reset</button></div></div></div>
+<div class="stats-overlay" id="statsOverlay" onclick="closeStatsOutside(event)"><div class="stats-sheet" onclick="event.stopPropagation()"><div class="settings-handle"></div><div class="settings-title" id="statsTitle">Statistik</div><div class="stats-grid" id="statsGrid"></div><button class="settings-btn" onclick="toggleStatsOverlay()">Schliessen</button></div></div>
+<div class="rankup-overlay" id="rankupOverlay" onclick="closeRankup()"><div class="rankup-content"><div class="rankup-icon" id="rankupIcon">⬆</div><div class="rankup-title">Rang aufgestiegen!</div><div class="rankup-name" id="rankupName">Apprentice</div><div class="rankup-sub">Tippen zum Fortfahren</div></div></div>
+<div class="kbd-hint">Leertaste = Aktion</div>
+
+<script>
+const RANKS=[{name:'Initiat',xp:0,icon:'◇'},{name:'Lehrling',xp:500,icon:'◆'},{name:'Adept',xp:2000,icon:'✦'},{name:'Experte',xp:5000,icon:'★'},{name:'Meister',xp:12000,icon:'✧'},{name:'Grossmeister',xp:30000,icon:'❖'},{name:'Legende',xp:75000,icon:'♛'}];
+const SESSION_MULTI=[1.0,1.1,1.25,1.4];
+function getSessionMulti(n){return SESSION_MULTI[Math.min(n,SESSION_MULTI.length-1)]}
+const LOOT={standard:{chance:.70,mMin:1,mMax:1,label:'Standard',cls:'standard'},bonus:{chance:.22,mMin:1.5,mMax:2.5,label:'Bonus!',cls:'bonus'},jackpot:{chance:.08,mMin:3,mMax:5,label:'🎰 Jackpot!',cls:'jackpot'}};
+const CHALLENGES=[{desc:'3× eine 45-min Session',check:g=>g.weekLong45||0,target:3},{desc:'5× Pomodoros an einem Tag',check:g=>g.weekDay5||0,target:1},{desc:'15 Pomodoros diese Woche',check:g=>g.weekTotal||0,target:15},{desc:'4× eine 60-min Session',check:g=>g.weekLong60||0,target:4},{desc:'120 Fokus-Minuten an 3 Tagen',check:g=>g.week120days||0,target:3}];
+const DEFAULT_SLICES=[{label:'Aufgaben',weight:3,color:'#808080'},{label:'Excel',weight:3,color:'#6B4226'},{label:'Haushalt',weight:2,color:'#1a3fc7'},{label:'Walking/Physio',weight:2,color:'#c41e2a'}];
+
+let SLICES=loadSlices(),TOTAL=SLICES.reduce((s,sl)=>s+sl.weight,0);
+let duration=loadDuration();
+let timerEnd=null,totalSeconds=0,currentTask=null;
+let timerTick=null,heartbeat=null,audioCtx=null,alarmRepeat=null;
+let busy=false,swReady=null,wakeLock=null,workerTimer=null,workerBlobUrl=null;
+let isPaused=false,pausedRemaining=0;
+let breakEnd=null,breakTotal=0,breakTick=null;
+let prerolledTask=null,idleTimer=null,pendingReward=null;
+let _cachedStreak=null,_streakCacheKey=null;
+const RING_C=2*Math.PI*100,TARGET_RING_C=2*Math.PI*18;
+
+// ── Persistence ──
+function loadSlices(){try{const s=localStorage.getItem('pomo_slices');if(s){const p=JSON.parse(s);if(Array.isArray(p)&&p.length>0&&p.every(s=>s.label&&s.weight>=0&&s.color))return p}}catch(e){}return JSON.parse(JSON.stringify(DEFAULT_SLICES))}
+function saveSlicesToStorage(){localStorage.setItem('pomo_slices',JSON.stringify(SLICES))}
+function loadDuration(){const s=parseInt(localStorage.getItem('pomo_duration'));return(s&&s>0&&s<=120)?s:25}
+function saveDuration(){localStorage.setItem('pomo_duration',duration)}
+function loadGame(){try{const g=JSON.parse(localStorage.getItem('pomo_game'));if(g&&typeof g.totalXp==='number')return g}catch(e){}return{totalXp:0,rank:0,dayStreak:0,shields:0,lastCompletionTime:0,cancelPenalty:false,weekChallenge:null,weekChallengeIdx:-1,weekStart:null,weekLong45:0,weekLong60:0,weekTotal:0,weekDay5:0,week120days:0}}
+function saveGame(g){localStorage.setItem('pomo_game',JSON.stringify(g))}
+function todayKey(){const d=new Date();return`pomo_stats_${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
+function dateKey(d){return`pomo_stats_${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
+function loadTodayStats(){try{const d=JSON.parse(localStorage.getItem(todayKey()));if(d&&typeof d.count==='number')return d}catch(e){}return{count:0,minutes:0}}
+function saveTodayStats(s){localStorage.setItem(todayKey(),JSON.stringify(s))}
+function getDailyAvg(days){const counts=[];const d=new Date();d.setDate(d.getDate()-1);for(let i=0;i<days;i++){try{const data=JSON.parse(localStorage.getItem(dateKey(d)));if(data&&data.count>0)counts.push(data.count)}catch(e){}d.setDate(d.getDate()-1)}return counts.length===0?3:Math.round(counts.reduce((a,b)=>a+b,0)/counts.length)}
+
+// FIX: getDayStreak — heute nur zählen wenn count>0
+function getDayStreak(){
+  const cacheKey=todayKey()+'_'+loadTodayStats().count;
+  if(_streakCacheKey===cacheKey&&_cachedStreak!==null)return _cachedStreak;
+  let streak=0;const d=new Date();
+  for(let i=0;i<365;i++){
+    try{const raw=localStorage.getItem(dateKey(d));
+      if(raw){const data=JSON.parse(raw);if(data.count>0){streak++;d.setDate(d.getDate()-1);continue}}
+      if(i===0){d.setDate(d.getDate()-1);continue}break;
+    }catch(e){if(i===0){d.setDate(d.getDate()-1);continue}break}
+  }
+  _cachedStreak=streak;_streakCacheKey=cacheKey;return streak;
+}
+function invalidateStreakCache(){_cachedStreak=null;_streakCacheKey=null}
+
+// ── XP System ──
+function calcBaseXp(m){return Math.round(Math.pow(m,1.4))}
+function getRank(xp){let r=0;for(let i=RANKS.length-1;i>=0;i--){if(xp>=RANKS[i].xp){r=i;break}}return r}
+function lootRoll(){const r=getRandomValue();if(r<LOOT.jackpot.chance)return{type:'jackpot',...LOOT.jackpot,multi:LOOT.jackpot.mMin+getRandomValue()*(LOOT.jackpot.mMax-LOOT.jackpot.mMin)};if(r<LOOT.jackpot.chance+LOOT.bonus.chance)return{type:'bonus',...LOOT.bonus,multi:LOOT.bonus.mMin+getRandomValue()*(LOOT.bonus.mMax-LOOT.bonus.mMin)};return{type:'standard',...LOOT.standard,multi:1}}
+function computeReward(min,game){const ts=loadTodayStats();const sn=ts.count;const base=calcBaseXp(min);const sm=getSessionMulti(sn-1);const elapsed=Date.now()-(game.lastCompletionTime||0);const cdOk=elapsed>=180000||!game.lastCompletionTime;const cdM=cdOk?1:.5;const canM=game.cancelPenalty?.5:1;game.cancelPenalty=false;const loot=lootRoll();const total=sm*cdM*canM*loot.multi;return{baseXp:base,sesMulti:sm,cooldownOk:cdOk,cooldownMulti:cdM,cancelMulti:canM,loot,totalMulti:total,finalXp:Math.round(base*total),sessionNum:sn}}
+
+// ── Weekly Challenge ──
+function getWeekStart(){const d=new Date();const day=d.getDay();const diff=d.getDate()-day+(day===0?-6:1);const m=new Date(d);m.setDate(diff);m.setHours(0,0,0,0);return m.toISOString()}
+function ensureWeeklyChallenge(g){const ws=getWeekStart();if(g.weekStart!==ws){let idx=Math.floor(getRandomValue()*CHALLENGES.length);if(idx===g.weekChallengeIdx)idx=(idx+1)%CHALLENGES.length;g.weekChallengeIdx=idx;g.weekStart=ws;g.weekChallenge={idx,progress:0,done:false};g.weekLong45=0;g.weekLong60=0;g.weekTotal=0;g.weekDay5=0;g.week120days=0;saveGame(g)}return g}
+function updateWeeklyProgress(g,min){if(!g.weekChallenge)return;g.weekTotal=(g.weekTotal||0)+1;if(min>=45)g.weekLong45=(g.weekLong45||0)+1;if(min>=60)g.weekLong60=(g.weekLong60||0)+1;const ts=loadTodayStats();if(ts.count>=5&&g._day5Key!==todayKey()){g.weekDay5=(g.weekDay5||0)+1;g._day5Key=todayKey()}if(ts.minutes>=120&&g._day120Key!==todayKey()){g.week120days=(g.week120days||0)+1;g._day120Key=todayKey()}const ch=CHALLENGES[g.weekChallenge.idx];if(ch){const p=ch.check(g);g.weekChallenge.progress=p;if(p>=ch.target&&!g.weekChallenge.done){g.weekChallenge.done=true;g.totalXp+=500}}}
+function renderWeeklyChallenge(){const g=loadGame();ensureWeeklyChallenge(g);const wc=g.weekChallenge;if(!wc)return;const ch=CHALLENGES[wc.idx];if(!ch)return;const p=ch.check(g);const el=document.getElementById('wcText');const prog=document.getElementById('wcProgress');if(wc.done){el.innerHTML='<span class="wc-done">'+ch.desc+'</span> ✓';prog.textContent='✓';prog.style.color='var(--accent)'}else{el.innerHTML='<strong>Woche:</strong> '+ch.desc;prog.textContent=Math.min(p,ch.target)+'/'+ch.target;prog.style.color=''}}
+
+// ── UI Update ──
+function updateAllUI(){
+  const g=loadGame();const ts=loadTodayStats();const streak=getDayStreak();
+  const rank=getRank(g.totalXp);g.rank=rank;
+  document.getElementById('appRoot').className='app rank-'+(rank+1);
+  document.getElementById('rankBadge').textContent=RANKS[rank].icon+' '+RANKS[rank].name;
+  const cur=RANKS[rank].xp;const nxt=rank<RANKS.length-1?RANKS[rank+1].xp:RANKS[rank].xp;
+  const inR=g.totalXp-cur;const need=nxt-cur;const pct=need>0?Math.min(100,(inR/need)*100):100;
+  document.getElementById('xpRankLabel').textContent=RANKS[rank].name;
+  document.getElementById('xpNumbers').innerHTML='<strong>'+g.totalXp.toLocaleString()+'</strong> / '+nxt.toLocaleString()+' XP';
+  document.getElementById('xpBarFill').style.width=pct+'%';
+  document.getElementById('statCount').textContent=ts.count;
+  document.getElementById('statMinutes').textContent=ts.minutes;
+  document.getElementById('statMulti').textContent=getSessionMulti(ts.count).toFixed(1)+'x';
+  document.getElementById('statStreak').textContent=streak;
+  const earnedShields=Math.min(3,Math.floor(streak/7));g.shields=earnedShields;
+  document.getElementById('statShield').textContent=g.shields>0?'🛡'.repeat(g.shields):'';
+  const mh=document.getElementById('multiHint');
+  if(ts.count>0)mh.innerHTML='Session #'+(ts.count+1)+' → <strong>'+getSessionMulti(ts.count).toFixed(1)+'x</strong> · ~'+calcBaseXp(duration)+' Basis-XP';
+  else mh.innerHTML='~'+calcBaseXp(duration)+' Basis-XP für '+duration+' min';
+  updateCooldownHint(g);
+  const target=Math.max(2,getDailyAvg(5));const tPct=Math.min(100,Math.round((ts.count/target)*100));
+  document.getElementById('targetRingFill').style.strokeDashoffset=TARGET_RING_C*(1-tPct/100);
+  document.getElementById('targetPct').textContent=tPct+'%';
+  document.getElementById('targetDetail').textContent=ts.count+' / '+target+' Pomodoros';
+  renderWeeklyChallenge();saveGame(g);
+}
+
+// NEW: Cooldown-Indikator
+function updateCooldownHint(g){
+  const hint=document.getElementById('cooldownHint');
+  if(!g.lastCompletionTime){hint.textContent='';return}
+  const elapsed=Date.now()-g.lastCompletionTime;
+  const remaining=180000-elapsed;
+  if(remaining<=0){hint.textContent='✓ Cooldown erfüllt';hint.className='cooldown-hint ok'}
+  else{const sec=Math.ceil(remaining/1000);const m=Math.floor(sec/60),s=sec%60;hint.textContent='⏳ Cooldown: '+m+':'+String(s).padStart(2,'0')+' — Start jetzt = 50% XP';hint.className='cooldown-hint warn'}
+}
+
+// ── Reward Flow ──
+function recordCompletionAndReward(min){
+  const s=loadTodayStats();s.count++;s.minutes+=min;saveTodayStats(s);invalidateStreakCache();
+  const g=loadGame();updateWeeklyProgress(g,min);g.lastCompletionTime=Date.now();saveGame(g);
+  pendingReward=computeReward(min,g);prerolledTask=weightedPick();showRewardReveal();
+}
+async function showRewardReveal(){
+  const r=pendingReward;if(!r)return;showState('stateReward');
+  const area=document.getElementById('rewardArea'),sus=document.getElementById('rewardSuspense');
+  const xpEl=document.getElementById('rewardXp'),typeEl=document.getElementById('rewardType');
+  const bdEl=document.getElementById('rewardBreakdown'),prEl=document.getElementById('prerollHint'),prTask=document.getElementById('prerollTask');
+  area.className='reward-area';sus.style.display='';xpEl.classList.remove('reveal');typeEl.classList.remove('reveal');bdEl.classList.remove('reveal');prEl.classList.remove('reveal');
+  await sleep(350);sus.style.display='none';
+  xpEl.textContent='+'+r.finalXp+' XP';xpEl.classList.add('reveal');
+  typeEl.textContent=r.loot.label;typeEl.className='reward-type '+r.loot.cls+' reveal';
+  if(r.loot.type==='jackpot'){area.classList.add('jackpot');if(navigator.vibrate)navigator.vibrate([100,50,100,50,200]);playJackpotSound()}
+  else if(r.loot.type==='bonus'){area.classList.add('bonus');playBonusSound()}else playTick();
+  let bd='Basis: '+r.baseXp+' · Session #'+r.sessionNum+': '+r.sesMulti+'x';
+  if(!r.cooldownOk)bd+=' · Cooldown: 0.5x';if(r.cancelMulti<1)bd+=' · Abbruch: 0.5x';
+  if(r.loot.type!=='standard')bd+=' · Loot: '+r.loot.multi.toFixed(1)+'x';
+  bdEl.textContent=bd;bdEl.classList.add('reveal');
+  if(prerolledTask){prTask.textContent=prerolledTask.label;prTask.style.color=prerolledTask.color;prEl.classList.add('reveal')}
+  const g=loadGame();const oldR=g.rank;g.totalXp+=r.finalXp;const newR=getRank(g.totalXp);g.rank=newR;saveGame(g);updateAllUI();
+  if(newR>oldR){await sleep(800);showRankUp(newR)}
+}
+function rewardToBreak(){currentTask=prerolledTask;document.getElementById('breakSub').textContent=(currentTask?currentTask.label+' als Nächstes · ':'')+'Pause einlegen?';showState('stateBreak')}
+function rewardReroll(){prerolledTask=weightedPick();document.getElementById('prerollTask').textContent=prerolledTask.label;document.getElementById('prerollTask').style.color=prerolledTask.color}
+function showRankUp(rank){document.getElementById('rankupName').textContent=RANKS[rank].name;document.getElementById('rankupIcon').textContent=RANKS[rank].icon;document.getElementById('rankupOverlay').classList.add('open');playRankUpSound()}
+function closeRankup(){document.getElementById('rankupOverlay').classList.remove('open')}
+
+// ── Sounds ──
+function ensureAudio(){if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume()}
+function playTick(){ensureAudio();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.value=600;g.gain.setValueAtTime(.08,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+.15);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+.15)}
+function playBonusSound(){ensureAudio();[440,554,659].forEach(function(f,i){const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.12,audioCtx.currentTime+i*.1);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+i*.1+.3);o.connect(g);g.connect(audioCtx.destination);o.start(audioCtx.currentTime+i*.1);o.stop(audioCtx.currentTime+i*.1+.35)})}
+function playJackpotSound(){ensureAudio();[523,659,784,1047].forEach(function(f,i){const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.15,audioCtx.currentTime+i*.08);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+i*.08+.5);o.connect(g);g.connect(audioCtx.destination);o.start(audioCtx.currentTime+i*.08);o.stop(audioCtx.currentTime+i*.08+.55)})}
+function playRankUpSound(){ensureAudio();[440,554,659,880].forEach(function(f,i){const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.2,audioCtx.currentTime+i*.15);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+i*.15+.6);o.connect(g);g.connect(audioCtx.destination);o.start(audioCtx.currentTime+i*.15);o.stop(audioCtx.currentTime+i*.15+.65)})}
+function startAlarmSound(){ensureAudio();function bell(){[880,1100,660].forEach(function(f,i){const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.2,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+.6);o.connect(g);g.connect(audioCtx.destination);o.start(audioCtx.currentTime+i*.12);o.stop(audioCtx.currentTime+.8)})}bell();alarmRepeat=setInterval(bell,2500)}
+
+// ── Settings ──
+function toggleSettings(){const o=document.getElementById('settingsOverlay'),b=document.getElementById('settingsBtn');if(o.classList.contains('open')){o.classList.remove('open');b.classList.remove('active')}else{o.classList.add('open');b.classList.add('active');renderTaskEditor()}}
+function closeSettingsOutside(e){if(e.target===document.getElementById('settingsOverlay'))toggleSettings()}
+function renderTaskEditor(){const ed=document.getElementById('taskEditor');ed.innerHTML='';SLICES.forEach(function(s,i){const row=document.createElement('div');row.className='task-row';row.innerHTML='<input type="color" class="task-color-input" value="'+s.color+'" data-idx="'+i+'"><input type="text" class="task-name-input" value="'+s.label+'" data-idx="'+i+'" maxlength="24" spellcheck="false"><input type="number" class="task-weight-input" value="'+s.weight+'" data-idx="'+i+'" min="0" max="99" step="1"><button class="task-remove-btn" onclick="removeTaskRow('+i+')" '+(SLICES.length<=1?'disabled style="opacity:0.15"':'')+'>✕</button>';ed.appendChild(row)})}
+function addTaskRow(){if(SLICES.length>=8)return;SLICES.push({label:'Neu',weight:1,color:'#888888'});renderTaskEditor()}
+function removeTaskRow(i){if(SLICES.length<=1)return;SLICES.splice(i,1);renderTaskEditor()}
+function saveSettings(){const rows=document.getElementById('taskEditor').querySelectorAll('.task-row');const ns=[];rows.forEach(function(r){const c=r.querySelector('.task-color-input').value,l=r.querySelector('.task-name-input').value.trim(),w=Math.max(0,parseInt(r.querySelector('.task-weight-input').value)||0);if(l)ns.push({label:l,weight:w,color:c})});if(ns.length===0||ns.every(function(s){return s.weight===0}))return;SLICES=ns;TOTAL=SLICES.reduce(function(s,sl){return s+sl.weight},0);saveSlicesToStorage();renderWeightsDisplay();document.getElementById('settingsOverlay').classList.remove('open');document.getElementById('settingsBtn').classList.remove('active')}
+function renderWeightsDisplay(){const bar=document.getElementById('weightsBar'),labels=document.getElementById('weightsLabels');bar.innerHTML='';labels.innerHTML='';SLICES.forEach(function(s){const pct=TOTAL>0?(s.weight/TOTAL)*100:0;const seg=document.createElement('div');seg.className='weight-segment';seg.style.flex=s.weight;seg.style.background=s.color;seg.style.opacity='0.6';bar.appendChild(seg);const lbl=document.createElement('div');lbl.className='weight-label';lbl.innerHTML='<div class="weight-dot" style="background:'+s.color+'"></div>'+s.label+'<span class="weight-pct">'+Math.round(pct)+'%</span>';labels.appendChild(lbl)})}
+function resetAllProgress(){localStorage.removeItem('pomo_game');for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.startsWith('pomo_stats_'))localStorage.removeItem(k)}invalidateStreakCache();updateAllUI();toggleSettings()}
+function toggleStatsOverlay(){const o=document.getElementById('statsOverlay');if(o.classList.contains('open')){o.classList.remove('open');return}o.classList.add('open');const g=loadGame();const ts=loadTodayStats();const rank=getRank(g.totalXp);document.getElementById('statsTitle').textContent=RANKS[rank].icon+' '+RANKS[rank].name;document.getElementById('statsGrid').innerHTML=[['Gesamt XP',g.totalXp.toLocaleString()],['Rang',(rank+1)+' / '+RANKS.length],['Tages-Streak',getDayStreak()],['Shields','🛡'.repeat(g.shields)||'—'],['Heute',ts.count+' Sessions'],['Heute Min',ts.minutes]].map(function(x){return'<div class="stats-card"><div class="stats-card-value">'+x[1]+'</div><div class="stats-card-label">'+x[0]+'</div></div>'}).join('')}
+function closeStatsOutside(e){if(e.target===document.getElementById('statsOverlay'))document.getElementById('statsOverlay').classList.remove('open')}
+
+// NEW: Data Export/Import
+function exportData(){
+  const data={version:6,exportDate:new Date().toISOString(),game:loadGame(),slices:SLICES,duration:duration,history:loadHistory(),stats:{}};
+  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('pomo_stats_')){try{data.stats[k]=JSON.parse(localStorage.getItem(k))}catch(e){}}}
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);const a=document.createElement('a');
+  a.href=url;a.download='pomodoro-backup-'+new Date().toISOString().slice(0,10)+'.json';
+  a.click();URL.revokeObjectURL(url);
+}
+function importData(event){
+  const file=event.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=function(e){
+    try{
+      const data=JSON.parse(e.target.result);
+      if(!data.game||typeof data.game.totalXp!=='number'){alert('Ungültige Datei');return}
+      if(!confirm('Import: '+data.game.totalXp+' XP, Rang '+(getRank(data.game.totalXp)+1)+'. Aktuelle Daten werden überschrieben. Fortfahren?'))return;
+      saveGame(data.game);
+      if(data.slices&&Array.isArray(data.slices)){SLICES=data.slices;TOTAL=SLICES.reduce(function(s,sl){return s+sl.weight},0);saveSlicesToStorage()}
+      if(data.duration){duration=data.duration;saveDuration()}
+      if(data.history)saveHistoryData(data.history);
+      if(data.stats){Object.keys(data.stats).forEach(function(k){localStorage.setItem(k,JSON.stringify(data.stats[k]))})}
+      invalidateStreakCache();updateDurationUI();renderWeightsDisplay();renderHistory();updateAllUI();
+      document.getElementById('statusNote').textContent='✓ Import erfolgreich';
+    }catch(err){alert('Fehler beim Import: '+err.message)}
+  };
+  reader.readAsText(file);event.target.value='';
+}
+
+// ── Service Worker ──
+async function initSW(){const badge=document.getElementById('swBadge');if(!('serviceWorker' in navigator)){badge.textContent='SW ✗';badge.className='badge err';return}try{const reg=await navigator.serviceWorker.register('./sw.js');swReady=reg;badge.textContent='SW ✓';badge.className='badge ok';navigator.serviceWorker.addEventListener('message',function(e){if(e.data.type==='ALARM_FIRED')triggerAlarmUI();if(e.data.type==='ALARM_STOPPED')stopAlarm()});restoreState()}catch(err){badge.textContent='SW ✗';badge.className='badge err'}}
+function msgSW(d){if(navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage(d);else if(swReady&&swReady.active)swReady.active.postMessage(d)}
+async function ensureNotificationPermission(){if(!('Notification' in window))return false;if(Notification.permission==='granted')return true;if(Notification.permission==='denied')return false;return(await Notification.requestPermission())==='granted'}
+
+async function requestWakeLock(){if(!('wakeLock' in navigator))return;try{wakeLock=await navigator.wakeLock.request('screen');const b=document.getElementById('wlBadge');b.style.display='';b.textContent='WL ✓';b.className='badge ok';wakeLock.addEventListener('release',function(){b.textContent='WL ✗';b.className='badge warn'})}catch(e){const b=document.getElementById('wlBadge');b.style.display='';b.textContent='WL ✗';b.className='badge warn'}}
+function releaseWakeLock(){if(wakeLock){wakeLock.release().catch(function(){});wakeLock=null}document.getElementById('wlBadge').style.display='none'}
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){if(timerEnd&&!isPaused){requestWakeLock();if(timerEnd-Date.now()<=0){clearInterval(timerTick);clearInterval(heartbeat);triggerAlarmUI()}else msgSW({type:'HEARTBEAT',endTime:timerEnd,isRunning:true,task:currentTask?currentTask.label:'',duration})}if(document.getElementById('statePick').classList.contains('active'))updateCooldownHint(loadGame());if(breakEnd&&breakEnd-Date.now()<=0){clearInterval(breakTick);playTick();endBreak()}}});
+
+// FIX: Worker Timer — Blob URL revoken
+function startWorkerTimer(ms){
+  stopWorkerTimer();
+  var code='var tid=null,cid=null;var end=Date.now()+'+ms+';tid=setTimeout(function(){postMessage("FIRE")},'+ms+');cid=setInterval(function(){if(Date.now()>=end){clearInterval(cid);postMessage("FIRE")}},2000);self.onmessage=function(e){if(e.data==="STOP"){clearTimeout(tid);clearInterval(cid);self.close()}};';
+  workerBlobUrl=URL.createObjectURL(new Blob([code],{type:'application/javascript'}));
+  workerTimer=new Worker(workerBlobUrl);
+  workerTimer.onmessage=function(e){if(e.data==='FIRE'&&timerEnd&&Date.now()>=timerEnd-500)triggerAlarmUI()}
+}
+function stopWorkerTimer(){if(workerTimer){workerTimer.postMessage('STOP');workerTimer.terminate();workerTimer=null}if(workerBlobUrl){URL.revokeObjectURL(workerBlobUrl);workerBlobUrl=null}}
+
+// CSPRNG only — kein random.org nötig
+function getRandomValue(){var a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]/(0xFFFFFFFF+1)}
+function weightedPick(){var r=getRandomValue()*TOTAL,c=0;for(var i=0;i<SLICES.length;i++){c+=SLICES[i].weight;if(r<c)return SLICES[i]}return SLICES[SLICES.length-1]}
+
+function setDuration(m){duration=m;saveDuration();updateDurationUI();updateAllUI()}
+function adjustDur(d){duration=Math.max(1,Math.min(120,duration+d));saveDuration();updateDurationUI();updateAllUI()}
+function updateDurationUI(){document.getElementById('durDisplay').textContent=duration;document.querySelectorAll('.dur-preset').forEach(function(b){b.classList.toggle('active',parseInt(b.dataset.min)===duration)})}
+
+function showState(id){document.querySelectorAll('.state').forEach(function(s){s.classList.remove('active')});document.getElementById(id).classList.add('active');resetIdleTimer()}
+function saveState(){localStorage.setItem('pomo',JSON.stringify({timerEnd:timerEnd,totalSeconds:totalSeconds,currentTask:currentTask,duration:duration,isPaused:isPaused,pausedRemaining:pausedRemaining}))}
+function clearState(){localStorage.removeItem('pomo')}
+function restoreState(){var raw=localStorage.getItem('pomo');if(!raw)return restoreBreakState();try{var s=JSON.parse(raw);if(!s.timerEnd&&!s.isPaused){restoreBreakState();return}currentTask=s.currentTask;duration=s.duration;totalSeconds=s.totalSeconds;if(s.isPaused){isPaused=true;pausedRemaining=s.pausedRemaining;timerEnd=null;showTimerUI();showPausedState()}else{if(s.timerEnd-Date.now()<=0)triggerAlarmUI();else{timerEnd=s.timerEnd;showTimerUI()}}}catch(e){clearState();restoreBreakState()}}
+
+// FIX: Break-Timer persistieren
+function saveBreakState(){localStorage.setItem('pomo_break',JSON.stringify({breakEnd:breakEnd,breakTotal:breakTotal,currentTask:currentTask}))}
+function clearBreakState(){localStorage.removeItem('pomo_break')}
+function restoreBreakState(){var raw=localStorage.getItem('pomo_break');if(!raw)return;try{var s=JSON.parse(raw);if(!s.breakEnd)return;if(s.breakEnd-Date.now()<=0){clearBreakState();return}breakEnd=s.breakEnd;breakTotal=s.breakTotal;if(s.currentTask)currentTask=s.currentTask;showState('stateBreakTimer');updateBreakDisplay();clearInterval(breakTick);breakTick=setInterval(updateBreakDisplay,250)}catch(e){clearBreakState()}}
+
+function resetIdleTimer(){clearTimeout(idleTimer);var btn=document.getElementById('pickBtn');if(btn)btn.classList.remove('idle-pulse');var ps=document.getElementById('statePick');if(ps&&ps.classList.contains('active')){idleTimer=setTimeout(function(){if(document.getElementById('statePick').classList.contains('active'))document.getElementById('pickBtn').classList.add('idle-pulse')},600000)}}
+
+function handleResultTap(){if(currentTask)startTimer();else pick()}
+async function pick(){if(busy)return;busy=true;var btn=document.getElementById('pickBtn'),label=document.getElementById('resultLabel'),ph=document.getElementById('placeholder'),bar=document.getElementById('resultBar'),area=document.getElementById('resultArea');btn.disabled=true;label.classList.remove('visible');ph.style.display='none';area.classList.remove('has-task');ensureAudio();await ensureNotificationPermission();var count=0;var n=8+Math.floor(getRandomValue()*4);await new Promise(function(res){var iv=setInterval(function(){var s=SLICES[count%SLICES.length];label.textContent=s.label;label.style.color=s.color;label.classList.add('visible');count++;if(count>=n){clearInterval(iv);res()}},55)});await sleep(80);var winner=weightedPick();label.classList.remove('visible');await sleep(60);label.textContent=winner.label;label.style.color=winner.color;bar.style.background=winner.color;bar.style.width='100%';label.classList.add('visible');area.classList.add('has-task');currentTask=winner;playTick();await sleep(350);bar.style.width='0';btn.disabled=false;busy=false;document.getElementById('pickActions').style.display='none';document.getElementById('confirmActions').style.display='block'}
+async function repick(){document.getElementById('pickActions').style.display='block';document.getElementById('confirmActions').style.display='none';resetPick();await sleep(80);pick()}
+function cancelPick(){document.getElementById('pickActions').style.display='block';document.getElementById('confirmActions').style.display='none';currentTask=null;resetPick()}
+
+function startTimer(){if(!currentTask)return;addHistory(currentTask);totalSeconds=duration*60;timerEnd=Date.now()+totalSeconds*1000;isPaused=false;pausedRemaining=0;saveState();showTimerUI();requestWakeLock();startWorkerTimer(totalSeconds*1000);msgSW({type:'START_TIMER',task:currentTask.label,duration:duration,endTime:timerEnd});document.getElementById('pickActions').style.display='block';document.getElementById('confirmActions').style.display='none'}
+function showTimerUI(){showState('stateTimer');document.getElementById('timerTask').textContent=currentTask.label;document.getElementById('timerTask').style.color=currentTask.color;document.getElementById('timerRing').style.stroke=currentTask.color;var ts=loadTodayStats();document.getElementById('timerMulti').textContent='Session #'+(ts.count+1)+' · '+getSessionMulti(ts.count).toFixed(1)+'x';if(isPaused)showPausedState();else{updateTimerDisplay();clearInterval(timerTick);timerTick=setInterval(updateTimerDisplay,250);startHeartbeat()}}
+function startHeartbeat(){clearInterval(heartbeat);heartbeat=setInterval(function(){msgSW({type:'HEARTBEAT',endTime:timerEnd,isRunning:true,task:currentTask?currentTask.label:'',duration:duration});msgSW({type:'PING'})},10000)}
+function updateTimerDisplay(){var rem=Math.max(0,Math.ceil((timerEnd-Date.now())/1000));var min=Math.floor(rem/60),sec=rem%60;var str=String(min).padStart(2,'0')+':'+String(sec).padStart(2,'0');document.getElementById('timerCountdown').textContent=str;document.title=str+' · '+currentTask.label;var progress=(totalSeconds-rem)/totalSeconds;document.getElementById('timerRing').style.strokeDashoffset=RING_C*(1-progress);if(rem<=0){clearInterval(timerTick);clearInterval(heartbeat);triggerAlarmUI()}}
+
+function togglePause(){isPaused?resumeTimer():pauseTimer()}
+function pauseTimer(){isPaused=true;pausedRemaining=Math.max(0,timerEnd-Date.now());timerEnd=null;clearInterval(timerTick);clearInterval(heartbeat);stopWorkerTimer();releaseWakeLock();msgSW({type:'CANCEL_TIMER'});showPausedState();saveState()}
+function showPausedState(){var rem=Math.max(0,Math.ceil(pausedRemaining/1000));var min=Math.floor(rem/60),sec=rem%60;var str=String(min).padStart(2,'0')+':'+String(sec).padStart(2,'0');document.getElementById('timerCountdown').textContent=str;document.getElementById('timerCountdown').classList.add('blink');document.getElementById('timerBox').classList.add('paused');document.getElementById('timerStatus').classList.add('visible');document.getElementById('pauseBtn').textContent='Weiter';document.title='⏸ '+str+' · '+currentTask.label;var progress=(totalSeconds*1000-pausedRemaining)/(totalSeconds*1000);document.getElementById('timerRing').style.strokeDashoffset=RING_C*(1-progress)}
+function resumeTimer(){isPaused=false;timerEnd=Date.now()+pausedRemaining;pausedRemaining=0;document.getElementById('timerCountdown').classList.remove('blink');document.getElementById('timerBox').classList.remove('paused');document.getElementById('timerStatus').classList.remove('visible');document.getElementById('pauseBtn').textContent='Pause';saveState();requestWakeLock();startWorkerTimer(timerEnd-Date.now());msgSW({type:'START_TIMER',task:currentTask.label,duration:duration,endTime:timerEnd});clearInterval(timerTick);timerTick=setInterval(updateTimerDisplay,250);startHeartbeat()}
+function cancelTimer(){clearInterval(timerTick);clearInterval(heartbeat);stopWorkerTimer();releaseWakeLock();msgSW({type:'CANCEL_TIMER'});timerEnd=null;isPaused=false;pausedRemaining=0;clearState();document.getElementById('timerCountdown').classList.remove('blink');document.getElementById('timerBox').classList.remove('paused');document.getElementById('timerStatus').classList.remove('visible');document.getElementById('pauseBtn').textContent='Pause';document.title='Pomodoro';var g=loadGame();g.cancelPenalty=true;saveGame(g);resetPick();showState('statePick')}
+
+function triggerAlarmUI(){clearInterval(timerTick);clearInterval(heartbeat);stopWorkerTimer();releaseWakeLock();showState('stateAlarm');document.getElementById('alarmText').textContent=currentTask.label+' — fertig!';document.getElementById('alarmSub').textContent=duration+' min abgeschlossen';document.title='🔔 '+currentTask.label+' — fertig!';startAlarmSound()}
+function stopAlarm(){clearInterval(alarmRepeat);alarmRepeat=null;stopWorkerTimer();releaseWakeLock();msgSW({type:'STOP_ALARM'});timerEnd=null;clearState();document.title='Pomodoro';recordCompletionAndReward(duration)}
+
+function startBreak(m){breakTotal=m*60;breakEnd=Date.now()+breakTotal*1000;document.getElementById('cooldownNote').textContent=m>=3?'Cooldown erfüllt — volle XP beim nächsten Pomodoro':'Cooldown nicht erreicht — nächster Pomodoro 50% XP';showState('stateBreakTimer');saveBreakState();updateBreakDisplay();clearInterval(breakTick);breakTick=setInterval(updateBreakDisplay,250)}
+function updateBreakDisplay(){var r=Math.max(0,Math.ceil((breakEnd-Date.now())/1000));var m=Math.floor(r/60),s=r%60;document.getElementById('breakCountdown').textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');document.title='☕ '+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');document.getElementById('breakProgress').style.width=Math.min(100,((breakTotal-r)/breakTotal)*100)+'%';if(r<=0){clearInterval(breakTick);playTick();endBreak()}}
+function endBreak(){clearInterval(breakTick);breakEnd=null;clearBreakState();document.title='Pomodoro';if(currentTask){resetPick();showState('statePick');setTimeout(function(){var label=document.getElementById('resultLabel'),ph=document.getElementById('placeholder'),bar=document.getElementById('resultBar'),area=document.getElementById('resultArea');ph.style.display='none';label.textContent=currentTask.label;label.style.color=currentTask.color;bar.style.background=currentTask.color;bar.style.width='100%';setTimeout(function(){bar.style.width='0'},400);label.classList.add('visible');area.classList.add('has-task');document.getElementById('pickActions').style.display='none';document.getElementById('confirmActions').style.display='block'},100)}else{resetPick();showState('statePick')}}
+
+function resetPick(){document.getElementById('resultLabel').classList.remove('visible');document.getElementById('resultLabel').textContent='';document.getElementById('placeholder').style.display='';document.getElementById('resultBar').style.width='0';document.getElementById('resultArea').classList.remove('has-task');currentTask=null;document.getElementById('pickActions').style.display='block';document.getElementById('confirmActions').style.display='none'}
+function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
+function toggleTechBadges(){document.getElementById('techBadges').classList.toggle('visible');document.getElementById('techBtn').classList.toggle('active')}
+
+function loadHistory(){try{var d=JSON.parse(localStorage.getItem('pomo_history'));if(Array.isArray(d))return d.slice(0,50)}catch(e){}return[]}
+function saveHistoryData(h){localStorage.setItem('pomo_history',JSON.stringify(h.slice(0,50)))}
+function addHistory(s){var h=loadHistory();h.unshift({label:s.label,color:s.color,time:Date.now()});saveHistoryData(h);renderHistory()}
+function renderHistory(){var h=loadHistory(),sec=document.getElementById('historySection'),list=document.getElementById('historyList');if(h.length===0){sec.style.display='none';return}sec.style.display='block';list.innerHTML='';h.slice(0,30).forEach(function(item){var c=document.createElement('span');c.className='history-chip';c.textContent=item.label;c.style.background=item.color;list.appendChild(c)})}
+function clearHistory(){localStorage.removeItem('pomo_history');document.getElementById('historySection').style.display='none';document.getElementById('historyList').innerHTML=''}
+
+document.addEventListener('keydown',function(e){if(e.target.tagName==='INPUT')return;if(e.code==='Space'){e.preventDefault();var a=document.querySelector('.state.active');if(!a)return;if(a.id==='statePick'){document.getElementById('confirmActions').style.display!=='none'?startTimer():pick()}else if(a.id==='stateTimer')togglePause();else if(a.id==='stateAlarm')stopAlarm();else if(a.id==='stateReward')rewardToBreak();else if(a.id==='stateBreak')startBreak(5);else if(a.id==='stateBreakTimer')endBreak()}if(e.code==='Escape'){if(document.getElementById('settingsOverlay').classList.contains('open'))toggleSettings();if(document.getElementById('statsOverlay').classList.contains('open'))document.getElementById('statsOverlay').classList.remove('open');if(document.getElementById('rankupOverlay').classList.contains('open'))closeRankup()}});
+
+var deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferredPrompt=e;document.getElementById('installBanner').style.display='block'});
+function installPWA(){if(!deferredPrompt)return;deferredPrompt.prompt();deferredPrompt.userChoice.then(function(){deferredPrompt=null;document.getElementById('installBanner').style.display='none'})}
+window.addEventListener('appinstalled',function(){document.getElementById('installBanner').style.display='none';document.getElementById('statusNote').textContent='✓ App installiert'});
+
+// Cooldown-Hint live updaten
+setInterval(function(){if(document.getElementById('statePick').classList.contains('active'))updateCooldownHint(loadGame())},1000);
+
+(function(){var g=loadGame();ensureWeeklyChallenge(g);saveGame(g);updateDurationUI();renderWeightsDisplay();renderHistory();updateAllUI();initSW();resetIdleTimer()})();
+</script>
+</body>
+</html>
